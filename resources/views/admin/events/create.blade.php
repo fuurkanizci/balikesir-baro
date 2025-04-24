@@ -1,0 +1,101 @@
+@extends('admin.layouts.layout')
+
+@section('content')
+    <form id="eventCreateForm" class="container reservation-form d-flex flex-column justify-content-center" method="POST">
+        @csrf
+        <div class="">
+            <div class="form-group mb-4">
+                <label for="title">Başlık</label>
+                <input type="text" class="form-control" name="title" id="title" >
+            </div>
+
+            <div class="form-group mb-4">
+                <label for="date">Tarih</label>
+                <input type="date" class="form-control" name="date" id="date" >
+            </div>
+
+            <div class="form-group mb-4">
+                <label for="start_time">Başlangıç Zamanı</label>
+                <input type="time" class="form-control" name="start_time" id="start_time" >
+            </div>
+
+            <div class="form-group mb-4">
+                <label for="end_time">Bitiş Zamanı</label>
+                <input type="time" class="form-control" name="end_time" id="end_time" >
+            </div>
+
+            <div class="col-sm-12 col-md-12">
+                <div class="mb-3">
+                    @include('admin.includes._dropzone-single', [
+                        'title' => '',
+                        'count' => '-1',
+                        'type' => 'logo',
+                        'mimes' => ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'],
+                    ])
+                </div>
+            </div>
+
+            <div class="text-center mt-4">
+                <button name="submit" type="submit" class="btn btn-success">Kaydet</button>
+            </div>
+        </div>
+    </form>
+
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            // Time inputlarındaki saniyeleri kaldırmak için
+            const timeInputs = document.querySelectorAll('input[type="time"]');
+
+            timeInputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    // Kullanıcı zaman seçtiğinde saniyeleri kaldır
+                    let value = input.value;
+                    let timeParts = value.split(':'); // Saat ve dakikayı ayır
+                    if (timeParts.length > 1) {
+                        // Eğer saniyeler varsa, saniyeyi kes
+                        input.value = `${timeParts[0]}:${timeParts[1]}`;
+                    }
+                });
+            });
+
+            // Formu işleme (AJAX)
+            let $eventCreateForm = $("form#eventCreateForm");
+            $eventCreateForm.on("submit", function(e) {
+                e.preventDefault();
+
+                // Butonu disabled yap
+                $eventCreateForm.find("button[type=submit]").attr("disabled", "disabled");
+
+                // Ajax isteğini başlat
+                $.ajax({
+                    url: '{{ route('admin.events.store') }}', // Yeni etkinlik eklemek için doğru route
+                    method: 'POST',
+                    data: $eventCreateForm.serialize(), // Form verisini gönder
+                    success: function(response) {
+                        Swal.fire({
+                            title: 'Başarılı!',
+                            text: 'Etkinlik başarıyla eklendi.',
+                            icon: 'success',
+                            confirmButtonText: 'Tamam'
+                        }).then(() => {
+                            window.location =
+                            "{{ route('admin.events.index') }}"; // Başarıyla ekledikten sonra yönlendir
+                        });
+                    },
+                    error: function(e) {
+                        // Hata durumunda butonu aktif yap
+                        $eventCreateForm.find("button[type=submit]").removeAttr("disabled");
+
+                        // SweetAlert ile hata mesajını göster
+                        Swal.fire({
+                            title: 'Hata!',
+                            text: 'Bir hata oluştu, lütfen tekrar deneyin.',
+                            icon: 'error',
+                            confirmButtonText: 'Tamam'
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+@endsection
